@@ -9,8 +9,8 @@ from pathlib import Path
 from buscador_rutas import (
     NodoRuta,
     PlanSincronizado,
-    minutos_espera,
     minuto_primera_salida,
+    minutos_espera,
     planificar_sincronizacion,
 )
 from red_metro import ErrorEntrada, GrafoMetro, Mision, Restricciones, leer_entrada
@@ -53,7 +53,7 @@ def _descripcion_ruta(
         (paso for paso in ruta if paso.evento == "Destino"), ruta[-1]
     )
     indice_llegada = ruta.index(llegada)
-    for indice, paso in enumerate(ruta[1:indice_llegada + 1], start=1):
+    for indice, paso in enumerate(ruta[1 : indice_llegada + 1], start=1):
         if paso.arista is not None:
             minuto_salida = (
                 paso.minuto_salida
