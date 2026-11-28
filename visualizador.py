@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import math
-import random
 import tkinter as tk
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -135,28 +135,42 @@ class VisualizadorMetro:
 
         self.raiz = tk.Tk()
         self.raiz.title("Paris Metro | Centro de Comando Táctico")
-        ancho = min(1680, max(1180, self.raiz.winfo_screenwidth() - 50))
-        alto = min(1000, max(720, self.raiz.winfo_screenheight() - 90))
-        self.raiz.geometry(f"{ancho}x{alto}")
-        self.raiz.minsize(1120, 680)
+
+        pantalla_w = self.raiz.winfo_screenwidth()
+        pantalla_h = self.raiz.winfo_screenheight()
+        self._escala_ui = max(0.82, min(1.0, pantalla_w / 1440.0))
+
+        ancho = min(1680, max(940, int(pantalla_w * 0.94)))
+        alto = min(1000, max(600, int(pantalla_h * 0.88)))
+        pos_x = max(0, (pantalla_w - ancho) // 2)
+        pos_y = max(0, (pantalla_h - alto) // 2 - 15)
+        self.raiz.geometry(f"{ancho}x{alto}+{pos_x}+{pos_y}")
+        self.raiz.minsize(920, 580)
         self._configurar_estilos()
 
-        self.marco = ttk.Frame(self.raiz, padding=16, style="App.TFrame")
+        pad_ext = max(8, int(14 * self._escala_ui))
+        self.marco = ttk.Frame(self.raiz, padding=pad_ext, style="App.TFrame")
         self.marco.pack(fill=tk.BOTH, expand=True)
         self.marco.columnconfigure(0, weight=1)
         self.marco.rowconfigure(1, weight=1)
+
         self._crear_encabezado()
         self.contenido = ttk.Frame(self.marco, style="App.TFrame")
         self.contenido.grid(row=1, column=0, sticky="nsew")
-        self.contenido.columnconfigure(0, weight=0, minsize=250)
-        self.contenido.columnconfigure(1, weight=1, minsize=480)
-        self.contenido.columnconfigure(2, weight=0, minsize=330)
+        self.contenido.columnconfigure(0, weight=22, minsize=210, uniform="cols")
+        self.contenido.columnconfigure(1, weight=50, minsize=380, uniform="cols")
+        self.contenido.columnconfigure(2, weight=28, minsize=260, uniform="cols")
         self.contenido.rowconfigure(0, weight=1)
+
         self._crear_dashboard()
         self._cargar_vista_entrada(self._archivo_entrada, avisar=False)
         self.raiz.bind("<space>", self._atajo_reproduccion)
         self.raiz.bind("<Left>", self._atajo_retroceder)
         self.raiz.bind("<Right>", self._atajo_avanzar)
+
+    def _f(self, base: int) -> int:
+        """Escala tamaños de fuente para pantallas pequeñas."""
+        return max(7, int(round(base * self._escala_ui)))
 
     def _configurar_estilos(self) -> None:
         self.raiz.configure(background=_FONDO_APP)
@@ -168,45 +182,45 @@ class VisualizadorMetro:
             "Title.TLabel",
             background=_FONDO_APP,
             foreground=_TEXTO,
-            font=("Segoe UI", 22, "bold"),
+            font=("Segoe UI", self._f(20), "bold"),
         )
         estilo.configure(
             "Subtitle.TLabel",
             background=_FONDO_APP,
             foreground=_TEXTO_SECUNDARIO,
-            font=("Segoe UI", 10),
+            font=("Segoe UI", self._f(9)),
         )
         estilo.configure(
             "Section.TLabel",
             background=_FONDO_TARJETA,
             foreground=_TEXTO,
-            font=("Segoe UI", 10, "bold"),
+            font=("Segoe UI", self._f(10), "bold"),
         )
         estilo.configure(
             "Muted.TLabel",
             background=_FONDO_TARJETA,
             foreground=_TEXTO_SECUNDARIO,
-            font=("Segoe UI", 9),
+            font=("Segoe UI", self._f(8)),
         )
         estilo.configure(
             "Body.TLabel",
             background=_FONDO_TARJETA,
             foreground=_TEXTO,
-            font=("Segoe UI", 10),
+            font=("Segoe UI", self._f(9)),
         )
         estilo.configure(
             "Metric.TLabel",
             background="#172337",
             foreground=_ACENTO,
-            font=("Segoe UI", 14, "bold"),
-            padding=(10, 8),
+            font=("Segoe UI", self._f(12), "bold"),
+            padding=(8, 6),
         )
         estilo.configure(
             "Primary.TButton",
             background="#0369a1",
             foreground=_TEXTO,
-            font=("Segoe UI", 9, "bold"),
-            padding=(9, 7),
+            font=("Segoe UI", self._f(9), "bold"),
+            padding=(6, 5),
             borderwidth=0,
         )
         estilo.map(
@@ -217,8 +231,8 @@ class VisualizadorMetro:
             "Secondary.TButton",
             background="#1e293b",
             foreground=_TEXTO,
-            font=("Segoe UI", 9, "bold"),
-            padding=(8, 6),
+            font=("Segoe UI", self._f(9), "bold"),
+            padding=(5, 5),
             borderwidth=0,
         )
         estilo.map(
@@ -234,8 +248,8 @@ class VisualizadorMetro:
             "TNotebook.Tab",
             background="#1e293b",
             foreground=_TEXTO_SECUNDARIO,
-            padding=(10, 7),
-            font=("Segoe UI", 9, "bold"),
+            padding=(8, 5),
+            font=("Segoe UI", self._f(9), "bold"),
         )
         estilo.map(
             "TNotebook.Tab",
@@ -247,15 +261,15 @@ class VisualizadorMetro:
             background="#0b1120",
             fieldbackground="#0b1120",
             foreground=_TEXTO,
-            rowheight=27,
+            rowheight=max(22, int(26 * self._escala_ui)),
             bordercolor=_BORDE,
-            font=("Segoe UI", 9),
+            font=("Segoe UI", self._f(8)),
         )
         estilo.configure(
             "Treeview.Heading",
             background="#1e293b",
             foreground=_TEXTO,
-            font=("Segoe UI", 9, "bold"),
+            font=("Segoe UI", self._f(8), "bold"),
             relief="flat",
         )
         estilo.map(
@@ -286,7 +300,7 @@ class VisualizadorMetro:
 
     def _crear_encabezado(self) -> None:
         encabezado = ttk.Frame(self.marco, style="App.TFrame")
-        encabezado.grid(row=0, column=0, sticky="ew", pady=(0, 14))
+        encabezado.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         encabezado.columnconfigure(0, weight=1)
         ttk.Label(
             encabezado,
@@ -297,7 +311,7 @@ class VisualizadorMetro:
             encabezado,
             text="METRO DE PARÍS  /  OPERACIONES DE EVACUACIÓN",
             style="Subtitle.TLabel",
-        ).grid(row=1, column=0, sticky="w", pady=(3, 0))
+        ).grid(row=1, column=0, sticky="w", pady=(2, 0))
         self.estado_global = ttk.Label(
             encabezado,
             text="●  SINCRONIZACIÓN ESTABLE",
@@ -316,21 +330,22 @@ class VisualizadorMetro:
         self._dibujar_mapa()
         self._actualizar_posiciones()
 
-    def _tarjeta(self, parent: tk.Misc, padding: int = 12) -> ttk.Frame:
-        return ttk.Frame(parent, padding=padding, style="Card.TFrame")
+    def _tarjeta(self, parent: tk.Misc, padding: int = 10) -> ttk.Frame:
+        pad = max(6, int(padding * self._escala_ui))
+        return ttk.Frame(parent, padding=pad, style="Card.TFrame")
 
     def _crear_panel_entrada(self) -> None:
-        panel = self._tarjeta(self.contenido, 12)
-        panel.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        panel = self._tarjeta(self.contenido, 10)
+        panel.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
         panel.columnconfigure(0, weight=1)
         panel.rowconfigure(2, weight=1)
         ttk.Label(
             panel, text="01  /  ENTRADA DE MISIÓN", style="Section.TLabel"
         ).grid(row=0, column=0, sticky="w")
         self.archivo_label = ttk.Label(
-            panel, text=str(self._archivo_entrada), style="Muted.TLabel"
+            panel, text=self._archivo_entrada.name, style="Muted.TLabel"
         )
-        self.archivo_label.grid(row=1, column=0, sticky="ew", pady=(5, 6))
+        self.archivo_label.grid(row=1, column=0, sticky="ew", pady=(4, 4))
         editor_frame = ttk.Frame(panel, style="Card.TFrame")
         editor_frame.grid(row=2, column=0, sticky="nsew")
         editor_frame.rowconfigure(0, weight=1)
@@ -338,35 +353,42 @@ class VisualizadorMetro:
         self.entrada_texto = tk.Text(
             editor_frame,
             wrap=tk.NONE,
-            height=14,
+            height=10,
+            width=20,
             background="#0b1120",
             foreground="#cbd5e1",
             insertbackground=_TEXTO,
             selectbackground="#164e63",
             relief=tk.FLAT,
             bd=0,
-            padx=8,
-            pady=8,
-            font=("Consolas", 9),
+            padx=6,
+            pady=6,
+            font=("Consolas", self._f(8)),
             state=tk.DISABLED,
         )
         self.entrada_texto.grid(row=0, column=0, sticky="nsew")
-        scroll = ttk.Scrollbar(
+        scroll_y = ttk.Scrollbar(
             editor_frame, orient=tk.VERTICAL, command=self.entrada_texto.yview
         )
-        scroll.grid(row=0, column=1, sticky="ns")
-        self.entrada_texto.configure(yscrollcommand=scroll.set)
+        scroll_y.grid(row=0, column=1, sticky="ns")
+        scroll_x = ttk.Scrollbar(
+            editor_frame, orient=tk.HORIZONTAL, command=self.entrada_texto.xview
+        )
+        scroll_x.grid(row=1, column=0, sticky="ew")
+        self.entrada_texto.configure(
+            yscrollcommand=scroll_y.set, xscrollcommand=scroll_x.set
+        )
         ttk.Button(
             panel,
-            text="Cargar archivo .txt y recalcular",
+            text="Cargar .txt y recalcular",
             command=self._seleccionar_entrada,
             style="Primary.TButton",
-        ).grid(row=3, column=0, sticky="ew", pady=(8, 12))
+        ).grid(row=3, column=0, sticky="ew", pady=(6, 8))
 
-        ttk.Separator(panel).grid(row=4, column=0, sticky="ew", pady=(0, 10))
+        ttk.Separator(panel).grid(row=4, column=0, sticky="ew", pady=(0, 8))
         ttk.Label(
             panel, text="PROTOCOLOS DE SEGURIDAD", style="Section.TLabel"
-        ).grid(row=5, column=0, sticky="w", pady=(0, 8))
+        ).grid(row=5, column=0, sticky="w", pady=(0, 4))
         self.protocolos: dict[str, ttk.Label] = {}
         for fila, nombre in enumerate(
             (
@@ -377,41 +399,49 @@ class VisualizadorMetro:
             start=6,
         ):
             etiqueta = ttk.Label(panel, text="", style="Body.TLabel")
-            etiqueta.grid(row=fila, column=0, sticky="ew", pady=3)
+            etiqueta.grid(row=fila, column=0, sticky="ew", pady=2)
             self.protocolos[nombre] = etiqueta
         self.resumen_red = ttk.Label(
             panel, text="", style="Muted.TLabel", justify=tk.LEFT
         )
-        self.resumen_red.grid(row=9, column=0, sticky="ew", pady=(10, 0))
+        self.resumen_red.grid(row=9, column=0, sticky="ew", pady=(6, 0))
         self._actualizar_protocolos()
 
     def _crear_panel_mapa(self) -> None:
-        panel = self._tarjeta(self.contenido, 12)
-        panel.grid(row=0, column=1, sticky="nsew", padx=(0, 10))
+        panel = self._tarjeta(self.contenido, 10)
+        panel.grid(row=0, column=1, sticky="nsew", padx=(0, 8))
         panel.rowconfigure(1, weight=1)
         panel.columnconfigure(0, weight=1)
         encabezado = ttk.Frame(panel, style="Card.TFrame")
-        encabezado.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        encabezado.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         encabezado.columnconfigure(0, weight=1)
         ttk.Label(
             encabezado, text="02  /  MAPA OPERACIONAL", style="Section.TLabel"
         ).grid(row=0, column=0, sticky="w")
+        ttk.Button(
+            encabezado,
+            text="Auto-ordenar ⊞",
+            command=self._reordenar_mapa,
+            style="Secondary.TButton",
+        ).grid(row=0, column=1, rowspan=2, sticky="e")
         ttk.Label(
             encabezado,
-            text=f"{self.grafo.n_estaciones} estaciones   ·   "
-            f"{self.grafo.n_tuneles} túneles   ·   arrastra nodos para ordenar",
+            text=f"{self.grafo.n_estaciones} estaciones · "
+            f"{self.grafo.n_tuneles} túneles · arrastra nodos",
             style="Muted.TLabel",
-        ).grid(row=1, column=0, sticky="w", pady=(4, 0))
+        ).grid(row=1, column=0, sticky="w", pady=(2, 0))
+
         leyenda_lineas = ttk.Frame(encabezado, style="Card.TFrame")
-        leyenda_lineas.grid(row=2, column=0, sticky="w", pady=(5, 0))
+        leyenda_lineas.grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
         for indice, (linea, color) in enumerate(self._colores_linea.items()):
             ttk.Label(
                 leyenda_lineas,
                 text=f"● {linea}",
                 background=_FONDO_TARJETA,
                 foreground=color,
-                font=("Segoe UI", 8, "bold"),
-            ).grid(row=0, column=indice, sticky="w", padx=(0, 9))
+                font=("Segoe UI", self._f(8), "bold"),
+            ).grid(row=0, column=indice, sticky="w", padx=(0, 8))
+
         self.mapa = tk.Canvas(
             panel,
             background=_FONDO_MAPA,
@@ -428,21 +458,26 @@ class VisualizadorMetro:
         self.alerta_colision = ttk.Label(
             panel, text="", style="Muted.TLabel", anchor=tk.CENTER
         )
-        self.alerta_colision.grid(row=2, column=0, sticky="ew", pady=(6, 2))
+        self.alerta_colision.grid(row=2, column=0, sticky="ew", pady=(4, 2))
         self._crear_controles(panel, 3)
 
     def _crear_controles(self, parent: tk.Misc, row: int) -> None:
         controles = ttk.Frame(parent, style="Card.TFrame")
-        controles.grid(row=row, column=0, sticky="ew", pady=(8, 0))
+        controles.grid(row=row, column=0, sticky="ew", pady=(4, 0))
         controles.columnconfigure(0, weight=1)
         barra = ttk.Frame(controles, style="Card.TFrame")
         barra.grid(row=0, column=0, sticky="ew")
         barra.columnconfigure(0, weight=1)
-        ttk.Label(barra, text="REPRODUCCIÓN", style="Muted.TLabel").grid(
-            row=0, column=0, sticky="w"
+        self.reloj = ttk.Label(
+            barra,
+            text="",
+            background=_FONDO_TARJETA,
+            foreground=_ACENTO,
+            font=("Segoe UI", self._f(16), "bold"),
         )
-        ttk.Label(barra, text="VELOCIDAD", style="Muted.TLabel").grid(
-            row=0, column=1, sticky="e", padx=(8, 4)
+        self.reloj.grid(row=0, column=0, sticky="w")
+        ttk.Label(barra, text="VEL.", style="Muted.TLabel").grid(
+            row=0, column=1, sticky="e", padx=(6, 4)
         )
         self.velocidad = tk.StringVar(value="1x")
         selector = ttk.Combobox(
@@ -450,24 +485,17 @@ class VisualizadorMetro:
             textvariable=self.velocidad,
             values=tuple(self._velocidades),
             state="readonly",
-            width=5,
+            width=4,
         )
         selector.grid(row=0, column=2, sticky="e")
-        self.reloj = ttk.Label(
-            controles,
-            text="",
-            background=_FONDO_TARJETA,
-            foreground=_ACENTO,
-            font=("Segoe UI", 20, "bold"),
-        )
-        self.reloj.grid(row=1, column=0, sticky="w", pady=(3, 0))
+
         self.progreso = ttk.Progressbar(
             controles,
             maximum=max(1, self.duracion),
             mode="determinate",
             style="Horizontal.TProgressbar",
         )
-        self.progreso.grid(row=2, column=0, sticky="ew", pady=(3, 4))
+        self.progreso.grid(row=1, column=0, sticky="ew", pady=(3, 3))
         self.control_minuto = ttk.Scale(
             controles,
             from_=0,
@@ -475,17 +503,17 @@ class VisualizadorMetro:
             command=self._cambiar_minuto,
             style="Horizontal.TScale",
         )
-        self.control_minuto.grid(row=3, column=0, sticky="ew", pady=(0, 7))
+        self.control_minuto.grid(row=2, column=0, sticky="ew", pady=(0, 5))
         botones = ttk.Frame(controles, style="Card.TFrame")
-        botones.grid(row=4, column=0, sticky="ew")
+        botones.grid(row=3, column=0, sticky="ew")
         for columna in range(5):
-            botones.columnconfigure(columna, weight=1)
+            botones.columnconfigure(columna, weight=1, uniform="btns")
         acciones = (
             ("▶ Iniciar", self.iniciar, "Primary.TButton"),
-            ("Ⅱ Pausar", self.pausar, "Secondary.TButton"),
-            ("← Min", self.retroceder, "Secondary.TButton"),
-            ("Avanzar →", self.avanzar, "Secondary.TButton"),
-            ("Reiniciar ↺", self.reiniciar, "Secondary.TButton"),
+            ("Ⅱ Pausa", self.pausar, "Secondary.TButton"),
+            ("← -1m", self.retroceder, "Secondary.TButton"),
+            ("+1m →", self.avanzar, "Secondary.TButton"),
+            ("↺ Reset", self.reiniciar, "Secondary.TButton"),
         )
         for columna, (texto, accion, estilo) in enumerate(acciones):
             ttk.Button(
@@ -496,11 +524,6 @@ class VisualizadorMetro:
                 sticky="ew",
                 padx=(0 if columna == 0 else 3, 0),
             )
-        ttk.Label(
-            controles,
-            text="Atajos: Espacio pausar/reanudar · ←/→ cambiar minuto",
-            style="Muted.TLabel",
-        ).grid(row=5, column=0, sticky="w", pady=(6, 0))
 
     def _crear_panel_derecho(self) -> None:
         panel = self._tarjeta(self.contenido, 10)
@@ -509,9 +532,9 @@ class VisualizadorMetro:
         panel.rowconfigure(2, weight=1)
         ttk.Label(
             panel, text="03  /  INTELIGENCIA DE MISIÓN", style="Section.TLabel"
-        ).grid(row=0, column=0, sticky="w", pady=(0, 8))
+        ).grid(row=0, column=0, sticky="w", pady=(0, 6))
         metricas = ttk.Frame(panel, style="Card.TFrame")
-        metricas.grid(row=1, column=0, sticky="new", pady=(0, 8))
+        metricas.grid(row=1, column=0, sticky="new", pady=(0, 6))
         for columna in range(3):
             metricas.columnconfigure(columna, weight=1, uniform="metricas")
         self.metricas: dict[str, ttk.Label] = {}
@@ -522,34 +545,29 @@ class VisualizadorMetro:
                 ("estado", "ESTADO"),
             )
         ):
-            tarjeta = ttk.Frame(
-                metricas, padding=7, style="Card.TFrame"
-            )
+            tarjeta = ttk.Frame(metricas, padding=5, style="Card.TFrame")
             tarjeta.grid(
-                row=0, column=columna, sticky="nsew", padx=(0, 5)
+                row=0, column=columna, sticky="nsew", padx=(0, 3 if columna < 2 else 0)
             )
-            ttk.Label(
-                tarjeta, text=titulo, style="Muted.TLabel"
-            ).pack(anchor=tk.W)
+            ttk.Label(tarjeta, text=titulo, style="Muted.TLabel").pack(anchor=tk.W)
             valor = ttk.Label(
                 tarjeta,
                 text="",
                 background="#172337",
                 foreground=_ACENTO,
-                font=("Segoe UI", 10, "bold"),
-                wraplength=95,
+                font=("Segoe UI", self._f(9), "bold"),
                 justify=tk.LEFT,
             )
-            valor.pack(fill=tk.X, pady=(4, 0))
+            valor.pack(fill=tk.X, pady=(3, 0))
             self.metricas[clave] = valor
 
         self.notebook = ttk.Notebook(panel)
         self.notebook.grid(row=2, column=0, sticky="nsew")
         self.tab_itinerarios = ttk.Frame(
-            self.notebook, padding=7, style="Card.TFrame"
+            self.notebook, padding=6, style="Card.TFrame"
         )
         self.tab_reporte = ttk.Frame(
-            self.notebook, padding=7, style="Card.TFrame"
+            self.notebook, padding=6, style="Card.TFrame"
         )
         self.notebook.add(self.tab_itinerarios, text="Itinerarios")
         self.notebook.add(self.tab_reporte, text="Reporte output.txt")
@@ -568,23 +586,21 @@ class VisualizadorMetro:
                 text=f"●  {nombre.upper()}",
                 background=_FONDO_TARJETA,
                 foreground=_COLORES_PERSONAJE[nombre],
-                font=("Segoe UI", 9, "bold"),
-            ).grid(row=fila, column=0, sticky="w", pady=(3, 4))
+                font=("Segoe UI", self._f(9), "bold"),
+            ).grid(row=fila, column=0, sticky="w", pady=(2, 3))
             arbol = ttk.Treeview(
                 self.tab_itinerarios,
                 columns=("minuto", "estacion", "evento"),
                 show="headings",
-                height=6,
+                height=5,
                 selectmode="none",
             )
             arbol.heading("minuto", text="MIN")
             arbol.heading("estacion", text="EST.")
             arbol.heading("evento", text="EVENTO")
-            arbol.column("minuto", width=45, stretch=False, anchor=tk.CENTER)
-            arbol.column(
-                "estacion", width=48, stretch=False, anchor=tk.CENTER
-            )
-            arbol.column("evento", width=150, stretch=True)
+            arbol.column("minuto", width=40, stretch=False, anchor=tk.CENTER)
+            arbol.column("estacion", width=42, stretch=False, anchor=tk.CENTER)
+            arbol.column("evento", width=120, stretch=True)
             arbol.tag_configure("activo", background="#164e63")
             arbol.grid(row=fila + 1, column=0, sticky="nsew")
             self.arboles[nombre] = arbol
@@ -599,15 +615,16 @@ class VisualizadorMetro:
         self.reporte_texto = tk.Text(
             texto_frame,
             wrap=tk.WORD,
+            width=24,
             background="#0b1120",
             foreground="#cbd5e1",
             insertbackground=_TEXTO,
             selectbackground="#164e63",
             relief=tk.FLAT,
             bd=0,
-            padx=8,
-            pady=8,
-            font=("Consolas", 9),
+            padx=6,
+            pady=6,
+            font=("Consolas", self._f(8)),
             state=tk.DISABLED,
         )
         self.reporte_texto.grid(row=0, column=0, sticky="nsew")
@@ -623,7 +640,7 @@ class VisualizadorMetro:
             text="Copiar reporte al portapapeles",
             command=self._copiar_reporte,
             style="Secondary.TButton",
-        ).grid(row=1, column=0, sticky="ew", pady=(7, 0))
+        ).grid(row=1, column=0, sticky="ew", pady=(6, 0))
 
     def _calcular_colores_linea(self) -> dict[str, str]:
         lineas = sorted(
@@ -645,27 +662,22 @@ class VisualizadorMetro:
             self.restricciones.cierres
         )
         valores = {
-            "No-Colisión Temporal": "●  ACTIVO  ·  plan sincronizado",
-            "No-Colisión Espacial": "●  ACTIVO  ·  rutas separadas",
+            "No-Colisión Temporal": "●  ACTIVO · sin cruces",
+            "No-Colisión Espacial": "●  ACTIVO · rutas disjuntas",
             "Restricciones de Línea": (
-                f"●  {reglas} REGLA(S)  ·  "
-                f"{len(self.restricciones.lineas_dobles)} retrasos / "
-                f"{len(self.restricciones.cierres)} cierres"
+                f"●  {reglas} REGLA(S) ({len(self.restricciones.lineas_dobles)} ret / "
+                f"{len(self.restricciones.cierres)} cie)"
             ),
         }
         for nombre, texto in valores.items():
-            self.protocolos[nombre].configure(
-                text=texto, foreground=_EXITO
-            )
+            self.protocolos[nombre].configure(text=texto, foreground=_EXITO)
         dobles = ", ".join(sorted(self.restricciones.lineas_dobles)) or "—"
         cierres = ", ".join(
-            f"{linea} min {inicio}-{fin}"
+            f"{linea} ({inicio}-{fin}m)"
             for linea, inicio, fin in self.restricciones.cierres
         ) or "—"
         self.resumen_red.configure(
-            text=f"Red: {self.grafo.n_estaciones} estaciones · "
-            f"{self.grafo.n_tuneles} túneles\n"
-            f"Líneas dobles: {dobles}\nCierres: {cierres}"
+            text=f"Líneas dobles: {dobles}\nCierres: {cierres}"
         )
 
     def _actualizar_metricas(self) -> None:
@@ -675,11 +687,11 @@ class VisualizadorMetro:
         salida_a = minuto_primera_salida(self.rutas["Amélie"])
         desfase = abs(salida_p - salida_a)
         if desfase == 0:
-            texto_desfase = "Salidas parejas"
+            texto_desfase = "0 min"
         elif salida_p > salida_a:
-            texto_desfase = f"Pierre espera {desfase} min"
+            texto_desfase = f"P +{desfase}m"
         else:
-            texto_desfase = f"Amélie espera {desfase} min"
+            texto_desfase = f"A +{desfase}m"
         self.metricas["tiempo"].configure(
             text=f"{self.duracion} min", foreground=_ACENTO
         )
@@ -687,7 +699,7 @@ class VisualizadorMetro:
             text=texto_desfase, foreground="#fbbf24"
         )
         self.metricas["estado"].configure(
-            text="SIN COLISIÓN", foreground=_EXITO
+            text="ÓPTIMO", foreground=_EXITO
         )
 
     def _poblar_itinerarios(self) -> None:
@@ -823,92 +835,119 @@ class VisualizadorMetro:
             )
 
     def _mostrar_entrada(self, ruta: Path, contenido: str) -> None:
-        self.archivo_label.configure(text=str(ruta))
+        self.archivo_label.configure(text=ruta.name)
         self.entrada_texto.configure(state=tk.NORMAL)
         self.entrada_texto.delete("1.0", tk.END)
         self.entrada_texto.insert("1.0", contenido)
         self.entrada_texto.configure(state=tk.DISABLED)
 
+    def _reordenar_mapa(self) -> None:
+        """Restaura el layout jerárquico ordenado si el usuario movió nodos."""
+        self._posiciones_manuales = False
+        ancho = max(360, self.mapa.winfo_width())
+        alto = max(300, self.mapa.winfo_height())
+        self.posiciones = self._calcular_posiciones(ancho, alto)
+        self._dibujar_mapa()
+        self._actualizar_posiciones()
+
     def _calcular_posiciones(
         self, ancho: int, alto: int
     ) -> dict[int, tuple[float, float]]:
-        """Calcula un layout orgánico y determinista con fuerzas de repulsión."""
+        """Ordena las estaciones por capas (izquierda a derecha) desde los orígenes."""
         estaciones = sorted(self.grafo.estaciones())
-        cantidad = len(estaciones)
-        if cantidad == 0:
+        if not estaciones:
             return {}
-        ancho_util = max(120, ancho - 80)
-        alto_util = max(120, alto - 80)
-        area = ancho_util * alto_util
-        k = math.sqrt(area / cantidad)
-        rng = random.Random(2026)
-        puntos = {
-            estacion: [
-                ancho / 2 + rng.uniform(-ancho_util * 0.32, ancho_util * 0.32),
-                alto / 2 + rng.uniform(-alto_util * 0.32, alto_util * 0.32),
-            ]
-            for estacion in estaciones
-        }
-        aristas = {
-            tuple(sorted((arista.origen, arista.destino)))
-            for estacion in estaciones
-            for arista in self.grafo.vecinos(estacion)
-            if arista.origen != arista.destino
-        }
-        temperatura_inicial = min(ancho, alto) * 0.12
-        for iteracion in range(90):
-            fuerzas = {estacion: [0.0, 0.0] for estacion in estaciones}
-            for indice, uno in enumerate(estaciones):
-                for dos in estaciones[indice + 1 :]:
-                    dx = puntos[uno][0] - puntos[dos][0]
-                    dy = puntos[uno][1] - puntos[dos][1]
-                    distancia = max(math.hypot(dx, dy), 0.01)
-                    fuerza = (k * k) / distancia
-                    fx, fy = dx / distancia * fuerza, dy / distancia * fuerza
-                    fuerzas[uno][0] += fx
-                    fuerzas[uno][1] += fy
-                    fuerzas[dos][0] -= fx
-                    fuerzas[dos][1] -= fy
-            for uno, dos in aristas:
-                dx = puntos[uno][0] - puntos[dos][0]
-                dy = puntos[uno][1] - puntos[dos][1]
-                distancia = max(math.hypot(dx, dy), 0.01)
-                fuerza = (distancia * distancia) / k
-                fx, fy = dx / distancia * fuerza, dy / distancia * fuerza
-                fuerzas[uno][0] -= fx
-                fuerzas[uno][1] -= fy
-                fuerzas[dos][0] += fx
-                fuerzas[dos][1] += fy
-            temperatura = temperatura_inicial * (1 - iteracion / 90)
-            for estacion in estaciones:
-                fx, fy = fuerzas[estacion]
-                distancia = max(math.hypot(fx, fy), 0.01)
-                paso = min(distancia, temperatura)
-                puntos[estacion][0] += fx / distancia * paso
-                puntos[estacion][1] += fy / distancia * paso
-                puntos[estacion][0] = min(
-                    ancho - 35, max(35, puntos[estacion][0])
-                )
-                puntos[estacion][1] = min(
-                    alto - 35, max(35, puntos[estacion][1])
-                )
 
-        minimo_x = min(punto[0] for punto in puntos.values())
-        maximo_x = max(punto[0] for punto in puntos.values())
-        minimo_y = min(punto[1] for punto in puntos.values())
-        maximo_y = max(punto[1] for punto in puntos.values())
-        rango_x = max(1.0, maximo_x - minimo_x)
-        rango_y = max(1.0, maximo_y - minimo_y)
-        escala = min((ancho - 70) / rango_x, (alto - 70) / rango_y)
-        return {
-            estacion: (
-                (punto[0] - minimo_x) * escala
-                + (ancho - rango_x * escala) / 2,
-                (punto[1] - minimo_y) * escala
-                + (alto - rango_y * escala) / 2,
-            )
-            for estacion, punto in puntos.items()
-        }
+        adyacencia: dict[int, set[int]] = {e: set() for e in estaciones}
+        inversa: dict[int, set[int]] = {e: set() for e in estaciones}
+        for e in estaciones:
+            for arista in self.grafo.vecinos(e):
+                if arista.origen != arista.destino:
+                    adyacencia[arista.origen].add(arista.destino)
+                    inversa[arista.destino].add(arista.origen)
+
+        nivel: dict[int, int] = {}
+        cola: deque[int] = deque()
+        for origen in (self.mision.origen_pierre, self.mision.origen_amelie):
+            if origen in adyacencia and origen not in nivel:
+                nivel[origen] = 0
+                cola.append(origen)
+
+        while cola:
+            actual = cola.popleft()
+            for vecino in sorted(adyacencia[actual]):
+                if vecino not in nivel:
+                    nivel[vecino] = nivel[actual] + 1
+                    cola.append(vecino)
+
+        nivel_max = max(nivel.values(), default=0)
+        for e in estaciones:
+            if e not in nivel:
+                nivel[e] = nivel_max + 1
+
+        nivel_final = max(nivel.values(), default=1)
+        for destino in (self.mision.puerta_pierre, self.mision.puerta_amelie):
+            if destino in nivel and nivel_final > 0:
+                nivel[destino] = max(nivel[destino], nivel_final)
+
+        capas_dict: dict[int, list[int]] = {}
+        for e, col in nivel.items():
+            capas_dict.setdefault(col, []).append(e)
+        capas = [sorted(capas_dict[c]) for c in sorted(capas_dict)]
+
+        orden_y: dict[int, float] = {}
+        for capa in capas:
+            for idx, nodo in enumerate(capa):
+                orden_y[nodo] = float(idx)
+
+        for _ in range(4):
+            for idx_capa in range(1, len(capas)):
+                capa = capas[idx_capa]
+                capa.sort(
+                    key=lambda n: (
+                        sum(orden_y[p] for p in inversa[n]) / len(inversa[n])
+                        if inversa[n]
+                        else orden_y[n]
+                    )
+                )
+                for idx, nodo in enumerate(capa):
+                    orden_y[nodo] = float(idx)
+
+            for idx_capa in range(len(capas) - 2, -1, -1):
+                capa = capas[idx_capa]
+                capa.sort(
+                    key=lambda n: (
+                        sum(orden_y[s] for s in adyacencia[n]) / len(adyacencia[n])
+                        if adyacencia[n]
+                        else orden_y[n]
+                    )
+                )
+                for idx, nodo in enumerate(capa):
+                    orden_y[nodo] = float(idx)
+
+        margen_x = max(55, int(ancho * 0.11))
+        margen_y = max(48, int(alto * 0.13))
+        ancho_util = max(80, ancho - 2 * margen_x)
+        alto_util = max(80, alto - 2 * margen_y)
+
+        num_capas = len(capas)
+        posiciones: dict[int, tuple[float, float]] = {}
+        for idx_col, capa in enumerate(capas):
+            if num_capas == 1:
+                x = ancho / 2.0
+            else:
+                x = margen_x + (idx_col / (num_capas - 1)) * ancho_util
+
+            n_nodos = len(capa)
+            for idx_fila, nodo in enumerate(capa):
+                if n_nodos == 1:
+                    y = alto / 2.0
+                else:
+                    y = margen_y + ((idx_fila + 0.5) / n_nodos) * alto_util
+                jitter_x = ((idx_fila % 2) - 0.5) * 14 if n_nodos > 3 else 0.0
+                posiciones[nodo] = (x + jitter_x, y)
+
+        return posiciones
 
     def _redimensionar_mapa(self, evento) -> None:
         tamano = (evento.width, evento.height)
@@ -938,16 +977,6 @@ class VisualizadorMetro:
             self.mapa.create_line(
                 0, y, ancho, y, fill="#111b2d", width=1, tags=("rejilla",)
             )
-        for x in range(40, ancho, 160):
-            self.mapa.create_text(
-                x + 4,
-                4,
-                text=f"X{x:04d}",
-                anchor=tk.NW,
-                fill="#334155",
-                font=("Consolas", 7),
-                tags=("rejilla",),
-            )
 
     def _aristas_de_ruta(self) -> dict[str, set[tuple[int, int, str]]]:
         rutas: dict[str, set[tuple[int, int, str]]] = {}
@@ -964,8 +993,8 @@ class VisualizadorMetro:
             return
         estaciones = set(self.grafo.estaciones())
         if not estaciones.issubset(self.posiciones):
-            ancho = max(480, self.mapa.winfo_width())
-            alto = max(400, self.mapa.winfo_height())
+            ancho = max(380, self.mapa.winfo_width())
+            alto = max(320, self.mapa.winfo_height())
             self.posiciones = self._calcular_posiciones(ancho, alto)
         self.mapa.delete("all")
         self._dibujar_rejilla()
@@ -975,18 +1004,27 @@ class VisualizadorMetro:
             for estacion in self.grafo.estaciones()
             for arista in self.grafo.vecinos(estacion)
         ]
+        pares_dirigidos = {(a.origen, a.destino) for a in aristas}
+        conteo_par: dict[tuple[int, int], int] = {}
+
         for arista in aristas:
+            par = (arista.origen, arista.destino)
+            idx_par = conteo_par.get(par, 0)
+            conteo_par[par] = idx_par + 1
+            tiene_inversa = (arista.destino, arista.origen) in pares_dirigidos
+            curva_base = (14.0 if tiene_inversa else 0.0) + idx_par * 16.0
+
             clave = (arista.origen, arista.destino, arista.linea)
             presentes = [
                 nombre for nombre in rutas if clave in rutas[nombre]
             ]
             if not presentes:
-                self._dibujar_arista(arista, _TENUE, 1.2, "tunel")
+                self._dibujar_arista(arista, _TENUE, 1.0, "tunel", curva_base)
                 continue
             for indice, nombre in enumerate(presentes):
                 color = _COLORES_PERSONAJE[nombre]
-                self._dibujar_arista(arista, color, 8, "halo", indice * 5)
-                self._dibujar_arista(arista, color, 3, "ruta", indice * 5)
+                desp = curva_base + indice * 8
+                self._dibujar_arista(arista, color, 1.5, "ruta", desp)
         for estacion in sorted(self.grafo.estaciones()):
             self._dibujar_estacion(estacion)
         self._dibujar_leyenda()
@@ -1008,13 +1046,14 @@ class VisualizadorMetro:
         nx, ny = -dy / distancia, dx / distancia
         mx = (x1 + x2) / 2 + nx * desplazamiento
         my = (y1 + y2) / 2 + ny * desplazamiento
-        margen = min(20.0, distancia * 0.22)
+        margen = min(16.0, distancia * 0.22)
         sx, sy = x1 + dx * margen / distancia, y1 + dy * margen / distancia
         ex, ey = x2 - dx * margen / distancia, y2 - dy * margen / distancia
         if desplazamiento:
-            sx, sy = sx + nx * desplazamiento, sy + ny * desplazamiento
-            ex, ey = ex + nx * desplazamiento, ey + ny * desplazamiento
+            sx, sy = sx + nx * (desplazamiento * 0.35), sy + ny * (desplazamiento * 0.35)
+            ex, ey = ex + nx * (desplazamiento * 0.35), ey + ny * (desplazamiento * 0.35)
         tags = (etiqueta, f"edge_{arista.origen}_{arista.destino}")
+        punta = (6, 7, 2.5) if etiqueta == "ruta" else (5, 6, 2)
         self.mapa.create_line(
             sx,
             sy,
@@ -1024,22 +1063,21 @@ class VisualizadorMetro:
             ey,
             smooth=True,
             arrow=tk.LAST,
-            arrowshape=(8, 10, 4),
+            arrowshape=punta,
             width=grosor,
             fill=color,
             tags=tags,
         )
-        if etiqueta == "tunel" or grosor == 3:
+        if etiqueta in ("tunel", "ruta"):
             texto = f"{arista.linea}·{self.restricciones.peso(arista)}"
             self.mapa.create_text(
                 mx,
-                my,
+                my - 7,
                 text=texto,
-                fill=color if grosor > 2 else "#64748b",
-                font=("Segoe UI", 7, "bold"),
+                fill=color if etiqueta == "ruta" else "#64748b",
+                font=("Segoe UI", self._f(7), "bold"),
                 tags=("etiqueta_arista",),
             )
-
     def _dibujar_estacion(self, estacion: int) -> None:
         x, y = self.posiciones[estacion]
         extremos = {
@@ -1051,10 +1089,10 @@ class VisualizadorMetro:
         color = extremos.get(estacion, "#64748b")
         grosor = 2 if estacion in extremos else 1
         self.mapa.create_oval(
-            x - 14,
-            y - 14,
-            x + 14,
-            y + 14,
+            x - 13,
+            y - 13,
+            x + 13,
+            y + 13,
             fill="#111827",
             outline=color,
             width=grosor,
@@ -1065,24 +1103,24 @@ class VisualizadorMetro:
             y,
             text=str(estacion),
             fill=_TEXTO,
-            font=("Segoe UI", 9, "bold"),
+            font=("Segoe UI", self._f(9), "bold"),
             tags=("nodo", f"estacion_{estacion}"),
         )
         self.mapa.create_text(
             x,
-            y + 23,
+            y + 20,
             text=f"t{self.grafo.tiempo_transbordo(estacion)}",
             fill=_TEXTO_SECUNDARIO,
-            font=("Segoe UI", 7),
+            font=("Segoe UI", self._f(7)),
             tags=("nodo", f"estacion_{estacion}"),
         )
 
     def _dibujar_leyenda(self) -> None:
         leyenda = (
-            (self.mision.origen_pierre, "P / ORIGEN", _COLORES_PERSONAJE["Pierre"], -42, -25),
-            (self.mision.origen_amelie, "A / ORIGEN", _COLORES_PERSONAJE["Amélie"], 42, -25),
-            (self.mision.puerta_pierre, "D1", _COLORES_PERSONAJE["Pierre"], -25, 27),
-            (self.mision.puerta_amelie, "D2", _COLORES_PERSONAJE["Amélie"], 25, 27),
+            (self.mision.origen_pierre, "P·ORIGEN", _COLORES_PERSONAJE["Pierre"], 0, -22),
+            (self.mision.origen_amelie, "A·ORIGEN", _COLORES_PERSONAJE["Amélie"], 0, -22),
+            (self.mision.puerta_pierre, "D1", _COLORES_PERSONAJE["Pierre"], 0, 31),
+            (self.mision.puerta_amelie, "D2", _COLORES_PERSONAJE["Amélie"], 0, 31),
         )
         for estacion, texto, color, dx, dy in leyenda:
             if estacion not in self.posiciones:
@@ -1093,7 +1131,7 @@ class VisualizadorMetro:
                 y + dy,
                 text=texto,
                 fill=color,
-                font=("Segoe UI", 7, "bold"),
+                font=("Segoe UI", self._f(7), "bold"),
                 tags=("leyenda",),
             )
 
@@ -1157,7 +1195,7 @@ class VisualizadorMetro:
             ruta[-1].minuto,
         )
         if posicion.estacion == destino and self.minuto >= llegada:
-            return "EN BÚNKER", f"Puerta segura · estación {destino}"
+            return "EN BÚNKER", f"Puerta · est. {destino}"
         siguiente = next(
             (
                 paso
@@ -1185,9 +1223,9 @@ class VisualizadorMetro:
                     and anterior.linea is not None
                     and anterior.linea != siguiente.arista.linea
                 ):
-                    return "TRANSBORDO", f"Estación {posicion.estacion}"
-                return "EN ESPERA", f"Estación {posicion.estacion}"
-        return "EN ESTACIÓN", f"Estación {posicion.estacion}"
+                    return "TRANSBORDO", f"Est. {posicion.estacion}"
+                return "ESPERA", f"Est. {posicion.estacion}"
+        return "ESTACIÓN", f"Est. {posicion.estacion}"
 
     def _posiciones_colisionan(
         self, primera: Posicion, segunda: Posicion
@@ -1234,20 +1272,20 @@ class VisualizadorMetro:
             x, y = self._coordenada_posicion(posicion, desplazamiento)
             color = _ALERTA if colision else _COLORES_PERSONAJE[nombre]
             self.mapa.create_oval(
-                x - 15,
-                y - 15,
-                x + 15,
-                y + 15,
+                x - 14,
+                y - 14,
+                x + 14,
+                y + 14,
                 fill="",
                 outline=color,
                 width=2,
                 tags=("dinamico",),
             )
             self.mapa.create_oval(
-                x - 9,
-                y - 9,
-                x + 9,
-                y + 9,
+                x - 8,
+                y - 8,
+                x + 8,
+                y + 8,
                 fill=color,
                 outline=_TEXTO,
                 width=1,
@@ -1258,17 +1296,17 @@ class VisualizadorMetro:
                 y,
                 text=nombre[0],
                 fill=_FONDO_APP,
-                font=("Segoe UI", 8, "bold"),
+                font=("Segoe UI", self._f(8), "bold"),
                 tags=("dinamico",),
             )
             estado, detalle = self._estado_personaje(nombre, posicion)
             etiqueta = f"{nombre.upper()} · {estado}\n{detalle}"
             self.mapa.create_text(
                 x,
-                y - 25,
+                y - 23,
                 text=etiqueta,
                 fill=color,
-                font=("Segoe UI", 7, "bold"),
+                font=("Segoe UI", self._f(7), "bold"),
                 tags=("dinamico",),
             )
         if colision:
@@ -1291,7 +1329,7 @@ class VisualizadorMetro:
                 text="●  SINCRONIZACIÓN ESTABLE", foreground=_ACENTO
             )
             self.metricas["estado"].configure(
-                text="SIN COLISIÓN", foreground=_EXITO
+                text="ÓPTIMO", foreground=_EXITO
             )
         self.reloj.configure(
             text=f"T + {self.minuto:03d}  /  {self.duracion:03d} MIN"
