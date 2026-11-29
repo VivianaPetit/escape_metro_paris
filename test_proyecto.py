@@ -15,12 +15,13 @@ from buscador_rutas import (
 from main import crear_reporte
 from red_metro import (
     Arista,
+    ErrorEntrada,
     GrafoMetro,
     Restricciones,
     leer_entrada,
     movimientos_posibles,
 )
-from visualizador import posicion_en_minuto
+from visualizador import VisualizadorMetro, posicion_en_minuto
 
 
 DIRECTORIO_ESCENARIOS = Path(__file__).resolve().parent / "escenarios"
@@ -132,6 +133,26 @@ class PruebasPosicionesYPlanificacion(unittest.TestCase):
         self.assertEqual((posicion.origen, posicion.destino), (1, 2))
         self.assertEqual(posicion.progreso, 0.5)
 
+    def test_layout_de_red_mantiene_las_lineas_ordenadas(self) -> None:
+        """El mapa alinea los tramos principales de la red de ejemplo."""
+        grafo, _, _ = leer_entrada(
+            str(DIRECTORIO_ESCENARIOS / "01_operacion_estandar.txt")
+        )
+        visualizador = VisualizadorMetro.__new__(VisualizadorMetro)
+        visualizador.grafo = grafo
+        posiciones = visualizador._calcular_posiciones(1000, 600)
+
+        self.assertLess(
+            posiciones[1][0],
+            posiciones[2][0],
+        )
+        self.assertLess(posiciones[2][0], posiciones[3][0])
+        self.assertLess(posiciones[3][0], posiciones[4][0])
+        self.assertLess(posiciones[4][0], posiciones[5][0])
+        self.assertAlmostEqual(posiciones[7][0], posiciones[8][0])
+        self.assertLess(posiciones[7][1], posiciones[8][1])
+        self.assertGreater(posiciones[12][1], posiciones[1][1])
+
     def test_calcula_salida_inicial_y_minutos_de_riesgo(self) -> None:
         """Las esperas en estaciones suman riesgo y fijan la salida efectiva."""
         origen = NodoRuta(0, 1, None, "Origen")
@@ -184,6 +205,13 @@ class PruebasPosicionesYPlanificacion(unittest.TestCase):
                     mision.puerta_amelie,
                 )
                 self.assertIsNotNone(plan)
+
+    def test_input_abreviado_del_enunciado_explica_las_filas_omitidas(self) -> None:
+        """Los puntos suspensivos se reportan como datos faltantes."""
+        entrada = DIRECTORIO_ESCENARIOS / "00_input_enunciado.txt"
+
+        with self.assertRaisesRegex(ErrorEntrada, "representa filas omitidas"):
+            leer_entrada(str(entrada))
 
         rastro_pierre = RastroEspacioTemporal()
         rastro_pierre.registrar_ruta(

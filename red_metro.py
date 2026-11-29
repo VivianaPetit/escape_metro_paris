@@ -213,8 +213,16 @@ def leer_entrada(
     filas: list[tuple[int, list[str]]] = []
     for numero, linea in enumerate(crudas, 1):
         texto = linea.split("#", 1)[0].replace("|", " ").strip()
-        if texto:
-            filas.append((numero, texto.split()))
+        if not texto:
+            continue
+        if texto in {"...", "…"}:
+            raise ErrorEntrada(
+                f"Línea {numero}: el marcador '{texto}' representa filas "
+                "omitidas. Incluye todos los registros de estaciones y "
+                "túneles; el ejemplo abreviado no contiene datos suficientes "
+                "para calcular rutas."
+            )
+        filas.append((numero, texto.split()))
 
     posicion = 0
 

@@ -44,6 +44,24 @@ _COLORES_LINEA = (
     "#ef4444",
     "#14b8a6",
 )
+# Normalized positions matching the bundled 15-station metro network.
+_POSICIONES_RED_EJEMPLO = {
+    1: (0.08, 0.36),
+    2: (0.25, 0.36),
+    3: (0.42, 0.36),
+    4: (0.58, 0.20),
+    5: (0.75, 0.20),
+    6: (0.58, 0.57),
+    7: (0.92, 0.20),
+    8: (0.92, 0.57),
+    9: (0.75, 0.57),
+    10: (0.58, 0.84),
+    11: (0.92, 0.84),
+    12: (0.08, 0.84),
+    13: (0.25, 0.84),
+    14: (0.42, 0.84),
+    15: (0.75, 0.84),
+}
 _DIRECTORIO_ESCENARIOS = Path(__file__).resolve().parent / "escenarios"
 _ENTRADA_PREDETERMINADA = (
     _DIRECTORIO_ESCENARIOS / "01_operacion_estandar.txt"
@@ -140,10 +158,10 @@ class VisualizadorMetro:
 
         self.raiz = tk.Tk()
         self.raiz.title("Paris Metro | Centro de Comando Táctico")
-        ancho = min(2200, max(1180, self.raiz.winfo_screenwidth() - 20))
-        alto = min(1200, max(720, self.raiz.winfo_screenheight() - 40))
+        ancho = min(2200, max(960, self.raiz.winfo_screenwidth() - 20))
+        alto = min(1200, max(600, self.raiz.winfo_screenheight() - 40))
         self.raiz.geometry(f"{ancho}x{alto}")
-        self.raiz.minsize(1180, 680)
+        self.raiz.minsize(960, 600)
         self._configurar_estilos()
 
         self.marco = ttk.Frame(self.raiz, padding=16, style="App.TFrame")
@@ -153,9 +171,9 @@ class VisualizadorMetro:
         self._crear_encabezado()
         self.contenido = ttk.Frame(self.marco, style="App.TFrame")
         self.contenido.grid(row=1, column=0, sticky="nsew")
-        self.contenido.columnconfigure(0, weight=0, minsize=180)
-        self.contenido.columnconfigure(1, weight=1, minsize=620)
-        self.contenido.columnconfigure(2, weight=0, minsize=290)
+        self.contenido.columnconfigure(0, weight=1, minsize=220)
+        self.contenido.columnconfigure(1, weight=3, minsize=390)
+        self.contenido.columnconfigure(2, weight=1, minsize=270)
         self.contenido.rowconfigure(0, weight=1)
         self._crear_dashboard()
         self._cargar_vista_entrada(self._archivo_entrada, avisar=False)
@@ -405,6 +423,12 @@ class VisualizadorMetro:
         ttk.Label(
             encabezado, text="MAPA OPERACIONAL", style="Section.TLabel"
         ).grid(row=0, column=0, sticky="w")
+        ttk.Button(
+            encabezado,
+            text="Auto-ordenar",
+            command=self._auto_ordenar_mapa,
+            style="Secondary.TButton",
+        ).grid(row=0, column=1, sticky="e")
         ttk.Label(
             encabezado,
             text=f"{self.grafo.n_estaciones} estaciones   ·   "
@@ -846,6 +870,17 @@ class VisualizadorMetro:
         cantidad = len(estaciones)
         if cantidad == 0:
             return {}
+        if estaciones == sorted(_POSICIONES_RED_EJEMPLO):
+            margen = 45
+            ancho_util = max(1, ancho - 2 * margen)
+            alto_util = max(1, alto - 2 * margen)
+            return {
+                estacion: (
+                    margen + x * ancho_util,
+                    margen + y * alto_util,
+                )
+                for estacion, (x, y) in _POSICIONES_RED_EJEMPLO.items()
+            }
         ancho_util = max(120, ancho - 80)
         alto_util = max(120, alto - 80)
         area = ancho_util * alto_util
@@ -918,6 +953,17 @@ class VisualizadorMetro:
             )
             for estacion, punto in puntos.items()
         }
+
+    def _auto_ordenar_mapa(self) -> None:
+        ancho = self.mapa.winfo_width()
+        alto = self.mapa.winfo_height()
+        if min(ancho, alto) < 100:
+            return
+        self._posiciones_manuales = False
+        self._ultimo_tamano_mapa = (ancho, alto)
+        self.posiciones = self._calcular_posiciones(ancho, alto)
+        self._dibujar_mapa()
+        self._actualizar_posiciones()
 
     def _redimensionar_mapa(self, evento) -> None:
         tamano = (evento.width, evento.height)

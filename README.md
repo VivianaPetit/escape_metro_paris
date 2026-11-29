@@ -67,6 +67,11 @@ estación (`id tiempo_transbordo`); una por túnel (`origen destino tiempo líne
 y la misión (`origen_pierre origen_amelie puerta_D1 puerta_D2`). Las líneas
 pueden terminar en comentarios iniciados por `#`.
 
+Los conteos de la cabecera requieren todas las filas. El marcador `...` que
+aparece en algunos ejemplos del enunciado representa datos omitidos y no se
+puede usar como registro; el programa lo señalará y no calculará rutas con una
+red incompleta.
+
 Directivas opcionales:
 
 ```text

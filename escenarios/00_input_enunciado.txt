@@ -1,0 +1,14 @@
+# Número de estaciones, número de túneles
+15 22
+# Estación | Tiempo de Transbordo
+1 2
+2 3
+3 1
+...
+# Túneles: Estación_Origen | Estación_Destino | Tiempo_Viaje | Línea
+1 2 4 L1
+2 3 3 L1
+3 4 5 L4
+...
+# Datos de la Misión: Origen_Pierre | Origen_Amélie | Destino_Búnker_P | Destino_Búnker_A
+1 12 7 8
