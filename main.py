@@ -16,6 +16,13 @@ from buscador_rutas import (
 from red_metro import ErrorEntrada, GrafoMetro, Mision, Restricciones, leer_entrada
 
 
+_DIRECTORIO_ESCENARIOS = Path(__file__).resolve().parent / "escenarios"
+_ENTRADA_PREDETERMINADA = (
+    _DIRECTORIO_ESCENARIOS / "01_operacion_estandar.txt"
+)
+_SALIDA_PREDETERMINADA = _DIRECTORIO_ESCENARIOS / "output.txt"
+
+
 def _argumentos() -> argparse.Namespace:
     """Define los argumentos de consola para entrada, salida y modo visual."""
     parser = argparse.ArgumentParser(
@@ -24,13 +31,13 @@ def _argumentos() -> argparse.Namespace:
     parser.add_argument(
         "entrada",
         nargs="?",
-        default="input.txt",
-        help="archivo de la red y de la misión (por defecto: input.txt)",
+        default=str(_ENTRADA_PREDETERMINADA),
+        help="archivo de la red y de la misión",
     )
     parser.add_argument(
         "--salida",
-        default="output.txt",
-        help="archivo donde se guarda el reporte (por defecto: output.txt)",
+        default=str(_SALIDA_PREDETERMINADA),
+        help="archivo donde se guarda el reporte",
     )
     parser.add_argument(
         "--sin-grafica",
@@ -174,11 +181,14 @@ def _mostrar_grafica(
     mision: Mision,
     plan: PlanSincronizado,
     restricciones: Restricciones,
+    archivo_entrada: str,
 ) -> None:
     """Importa e inicia la visualización sin cargarla en modo texto."""
     from visualizador import mostrar_visualizacion
 
-    mostrar_visualizacion(grafo, mision, plan, restricciones)
+    mostrar_visualizacion(
+        grafo, mision, plan, restricciones, archivo_entrada
+    )
 
 
 def main() -> int:
@@ -226,7 +236,13 @@ def main() -> int:
 
     if not argumentos.sin_grafica:
         try:
-            _mostrar_grafica(grafo, mision, plan, restricciones)
+            _mostrar_grafica(
+                grafo,
+                mision,
+                plan,
+                restricciones,
+                argumentos.entrada,
+            )
         except RuntimeError as error:
             print(f"No se pudo abrir la ventana gráfica: {error}", file=sys.stderr)
             print("Puedes usar --sin-grafica para ejecutar solo el reporte.")

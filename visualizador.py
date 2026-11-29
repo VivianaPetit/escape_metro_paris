@@ -44,6 +44,10 @@ _COLORES_LINEA = (
     "#ef4444",
     "#14b8a6",
 )
+_DIRECTORIO_ESCENARIOS = Path(__file__).resolve().parent / "escenarios"
+_ENTRADA_PREDETERMINADA = (
+    _DIRECTORIO_ESCENARIOS / "01_operacion_estandar.txt"
+)
 
 
 @dataclass(frozen=True)
@@ -107,6 +111,7 @@ class VisualizadorMetro:
         mision: Mision,
         plan: PlanSincronizado,
         restricciones: Restricciones,
+        archivo_entrada: str | Path = _ENTRADA_PREDETERMINADA,
     ) -> None:
         self.grafo = grafo
         self.mision = mision
@@ -131,14 +136,14 @@ class VisualizadorMetro:
             "Amélie": [],
         }
         self._velocidades = {"1x": 650, "2x": 325, "4x": 163}
-        self._archivo_entrada = Path(__file__).with_name("input.txt")
+        self._archivo_entrada = Path(archivo_entrada).resolve()
 
         self.raiz = tk.Tk()
         self.raiz.title("Paris Metro | Centro de Comando Táctico")
-        ancho = min(1680, max(1180, self.raiz.winfo_screenwidth() - 50))
-        alto = min(1000, max(720, self.raiz.winfo_screenheight() - 90))
+        ancho = min(2200, max(1180, self.raiz.winfo_screenwidth() - 20))
+        alto = min(1200, max(720, self.raiz.winfo_screenheight() - 40))
         self.raiz.geometry(f"{ancho}x{alto}")
-        self.raiz.minsize(1120, 680)
+        self.raiz.minsize(1180, 680)
         self._configurar_estilos()
 
         self.marco = ttk.Frame(self.raiz, padding=16, style="App.TFrame")
@@ -148,9 +153,9 @@ class VisualizadorMetro:
         self._crear_encabezado()
         self.contenido = ttk.Frame(self.marco, style="App.TFrame")
         self.contenido.grid(row=1, column=0, sticky="nsew")
-        self.contenido.columnconfigure(0, weight=0, minsize=250)
-        self.contenido.columnconfigure(1, weight=1, minsize=480)
-        self.contenido.columnconfigure(2, weight=0, minsize=330)
+        self.contenido.columnconfigure(0, weight=0, minsize=180)
+        self.contenido.columnconfigure(1, weight=1, minsize=620)
+        self.contenido.columnconfigure(2, weight=0, minsize=290)
         self.contenido.rowconfigure(0, weight=1)
         self._crear_dashboard()
         self._cargar_vista_entrada(self._archivo_entrada, avisar=False)
@@ -300,7 +305,7 @@ class VisualizadorMetro:
         ).grid(row=1, column=0, sticky="w", pady=(3, 0))
         self.estado_global = ttk.Label(
             encabezado,
-            text="●  SINCRONIZACIÓN ESTABLE",
+            text="",
             style="Metric.TLabel",
         )
         self.estado_global.grid(row=0, column=1, rowspan=2, sticky="e")
@@ -325,10 +330,13 @@ class VisualizadorMetro:
         panel.columnconfigure(0, weight=1)
         panel.rowconfigure(2, weight=1)
         ttk.Label(
-            panel, text="01  /  ENTRADA DE MISIÓN", style="Section.TLabel"
+            panel, text="ENTRADA DE MISIÓN", style="Section.TLabel"
         ).grid(row=0, column=0, sticky="w")
         self.archivo_label = ttk.Label(
-            panel, text=str(self._archivo_entrada), style="Muted.TLabel"
+            panel,
+            text=str(self._archivo_entrada),
+            style="Muted.TLabel",
+            wraplength=150,
         )
         self.archivo_label.grid(row=1, column=0, sticky="ew", pady=(5, 6))
         editor_frame = ttk.Frame(panel, style="Card.TFrame")
@@ -337,7 +345,8 @@ class VisualizadorMetro:
         editor_frame.columnconfigure(0, weight=1)
         self.entrada_texto = tk.Text(
             editor_frame,
-            wrap=tk.NONE,
+            wrap=tk.WORD,
+            width=24,
             height=14,
             background="#0b1120",
             foreground="#cbd5e1",
@@ -358,7 +367,7 @@ class VisualizadorMetro:
         self.entrada_texto.configure(yscrollcommand=scroll.set)
         ttk.Button(
             panel,
-            text="Cargar archivo .txt y recalcular",
+            text="Abrir TXT de escenarios",
             command=self._seleccionar_entrada,
             style="Primary.TButton",
         ).grid(row=3, column=0, sticky="ew", pady=(8, 12))
@@ -394,7 +403,7 @@ class VisualizadorMetro:
         encabezado.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         encabezado.columnconfigure(0, weight=1)
         ttk.Label(
-            encabezado, text="02  /  MAPA OPERACIONAL", style="Section.TLabel"
+            encabezado, text="MAPA OPERACIONAL", style="Section.TLabel"
         ).grid(row=0, column=0, sticky="w")
         ttk.Label(
             encabezado,
@@ -508,7 +517,7 @@ class VisualizadorMetro:
         panel.columnconfigure(0, weight=1)
         panel.rowconfigure(2, weight=1)
         ttk.Label(
-            panel, text="03  /  INTELIGENCIA DE MISIÓN", style="Section.TLabel"
+            panel, text="INTELIGENCIA DE MISIÓN", style="Section.TLabel"
         ).grid(row=0, column=0, sticky="w", pady=(0, 8))
         metricas = ttk.Frame(panel, style="Card.TFrame")
         metricas.grid(row=1, column=0, sticky="new", pady=(0, 8))
@@ -737,9 +746,9 @@ class VisualizadorMetro:
     def _seleccionar_entrada(self) -> None:
         nombre = filedialog.askopenfilename(
             parent=self.raiz,
-            title="Seleccionar archivo de red y misión",
+            title="Abrir TXT de escenarios",
             filetypes=(("Archivos de texto", "*.txt"), ("Todos los archivos", "*")),
-            initialdir=str(self._archivo_entrada.parent),
+            initialdir=str(_DIRECTORIO_ESCENARIOS),
         )
         if not nombre:
             return
@@ -813,7 +822,7 @@ class VisualizadorMetro:
         self._actualizar_metricas()
         self._actualizar_protocolos()
         self.estado_global.configure(
-            text="●  SINCRONIZACIÓN ESTABLE", foreground=_ACENTO
+            text="", foreground=_ACENTO
         )
         if avisar:
             messagebox.showinfo(
@@ -1288,7 +1297,7 @@ class VisualizadorMetro:
                 foreground=_EXITO,
             )
             self.estado_global.configure(
-                text="●  SINCRONIZACIÓN ESTABLE", foreground=_ACENTO
+                text="", foreground=_ACENTO
             )
             self.metricas["estado"].configure(
                 text="SIN COLISIÓN", foreground=_EXITO
@@ -1410,9 +1419,12 @@ def mostrar_visualizacion(
     mision: Mision,
     plan: PlanSincronizado,
     restricciones: Restricciones,
+    archivo_entrada: str | Path = _ENTRADA_PREDETERMINADA,
 ) -> None:
     """Construye y muestra el centro de comando de las rutas coordinadas."""
     try:
-        VisualizadorMetro(grafo, mision, plan, restricciones).mostrar()
+        VisualizadorMetro(
+            grafo, mision, plan, restricciones, archivo_entrada
+        ).mostrar()
     except tk.TclError as error:
         raise RuntimeError(str(error)) from error

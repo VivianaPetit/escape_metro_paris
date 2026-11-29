@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from buscador_rutas import (
     NodoRuta,
@@ -20,6 +21,9 @@ from red_metro import (
     movimientos_posibles,
 )
 from visualizador import posicion_en_minuto
+
+
+DIRECTORIO_ESCENARIOS = Path(__file__).resolve().parent / "escenarios"
 
 
 class PruebasPosicionesYPlanificacion(unittest.TestCase):
@@ -143,7 +147,8 @@ class PruebasPosicionesYPlanificacion(unittest.TestCase):
 
     def test_plan_de_ejemplo_sin_colisiones_entre_personajes(self) -> None:
         """La entrada encuentra rutas sincronizadas sin cruces entre fugitivos."""
-        grafo, mision, restricciones = leer_entrada("input.txt")
+        entrada = DIRECTORIO_ESCENARIOS / "01_operacion_estandar.txt"
+        grafo, mision, restricciones = leer_entrada(str(entrada))
         plan = planificar_sincronizacion(
             grafo,
             restricciones,
@@ -157,6 +162,28 @@ class PruebasPosicionesYPlanificacion(unittest.TestCase):
         assert plan is not None
         self.assertEqual(plan.ruta_pierre[-1].minuto, plan.tiempo_total)
         self.assertEqual(plan.ruta_amelie[-1].minuto, plan.tiempo_total)
+
+    def test_todos_los_escenarios_tienen_un_plan_sincronizado(self) -> None:
+        """Los tres TXT de ejemplo se pueden cargar y planificar."""
+        nombres = (
+            "01_operacion_estandar.txt",
+            "02_red_sin_restricciones.txt",
+            "03_mision_alternativa.txt",
+        )
+        for nombre in nombres:
+            with self.subTest(escenario=nombre):
+                grafo, mision, restricciones = leer_entrada(
+                    str(DIRECTORIO_ESCENARIOS / nombre)
+                )
+                plan = planificar_sincronizacion(
+                    grafo,
+                    restricciones,
+                    mision.origen_pierre,
+                    mision.origen_amelie,
+                    mision.puerta_pierre,
+                    mision.puerta_amelie,
+                )
+                self.assertIsNotNone(plan)
 
         rastro_pierre = RastroEspacioTemporal()
         rastro_pierre.registrar_ruta(
@@ -211,7 +238,8 @@ class PruebasPosicionesYPlanificacion(unittest.TestCase):
 
     def test_reporte_muestra_desfase_y_riesgo(self) -> None:
         """El informe incluye los horarios y el riesgo acumulado."""
-        grafo, mision, restricciones = leer_entrada("input.txt")
+        entrada = DIRECTORIO_ESCENARIOS / "01_operacion_estandar.txt"
+        grafo, mision, restricciones = leer_entrada(str(entrada))
         plan = planificar_sincronizacion(
             grafo,
             restricciones,

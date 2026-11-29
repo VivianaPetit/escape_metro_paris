@@ -27,12 +27,14 @@ Desde esta carpeta:
 python main.py
 ```
 
-Lee `input.txt`, calcula la operación, guarda `output.txt` y abre la
-visualización. Para ejecutar solo en consola:
+Por defecto, lee `escenarios/01_operacion_estandar.txt`, guarda el reporte en
+`escenarios/output.txt` y abre la visualización. El botón **Abrir TXT de
+escenarios** permite seleccionar cualquiera de las entradas de esa carpeta.
+Para ejecutar solo en consola:
 
 ```powershell
 python main.py --sin-grafica
-python main.py otra_red.txt --salida resultado.txt --sin-grafica
+python main.py escenarios/02_red_sin_restricciones.txt --salida escenarios/reporte.txt --sin-grafica
 ```
 
 En la ventana, **Iniciar**, **Pausar**, **Avanzar** y **Reiniciar** controlan la
@@ -40,14 +42,25 @@ animación; el deslizador permite elegir un minuto.
 
 ## Entrega en tres archivos
 
-El proyecto de trabajo conserva sus módulos, README y pruebas. Para entregar
-solo tres archivos, comprime los archivos fuente y la documentación en
-`fuente_escape_metro_paris.zip`; entrega ese ZIP junto con `input.txt` y
-`output.txt`. Extrae el ZIP en la misma carpeta que la entrada y la salida para
-ejecutar el programa. Confirma con el docente que acepta el código fuente
-comprimido como uno de los tres archivos.
+Para entregar solo tres archivos, entrega `fuente_escape_metro_paris.zip`
+junto con el TXT de entrada elegido y el reporte de salida. El ZIP contiene el
+código y la carpeta `escenarios/`; para ejecutar la aplicación, extrae el ZIP
+completo y conserva esa carpeta junto a los módulos Python. Confirma con el
+docente que acepta el código fuente comprimido como uno de los tres archivos.
 
 ## Entrada
+
+La carpeta `escenarios/` incluye tres entradas de ejemplo:
+
+- `01_operacion_estandar.txt`: misión original con retraso en L7 y cierre de
+  transbordo en L4 entre los minutos 5 y 6.
+- `02_red_sin_restricciones.txt`: la misma misión y red, sin retrasos ni cierres,
+  para comparar el resultado base.
+- `03_mision_alternativa.txt`: cambia los orígenes y destinos, duplica el tiempo
+  de L1 y cierra transbordos hacia/desde L2 entre los minutos 8 y 13.
+
+El programa escribe el reporte calculado en `escenarios/output.txt`. Puedes
+abrir cualquiera de las tres entradas desde la interfaz.
 
 El formato es: cantidad de estaciones y túneles dirigidos; una fila por
 estación (`id tiempo_transbordo`); una por túnel (`origen destino tiempo línea`);
@@ -62,7 +75,8 @@ SIN_TRANSBORDO L4 5 6
 ```
 
 `DOBLE` duplica los tiempos de esa línea; `SIN_TRANSBORDO` cierra la línea en
-el intervalo inclusivo indicado. Ver [input.txt](input.txt) para el ejemplo.
+el intervalo inclusivo indicado. Ver
+[01_operacion_estandar.txt](escenarios/01_operacion_estandar.txt) para el ejemplo.
 
 ## Cómo funciona
 
@@ -74,7 +88,7 @@ el intervalo inclusivo indicado. Ver [input.txt](input.txt) para el ejemplo.
 - Cada minuto de espera en una estación suma un punto de riesgo; los
   transbordos y los minutos dentro de túneles no cuentan como espera.
 - La interfaz muestra líneas y pesos con flechas; los marcadores se mueven por
-  estaciones y túneles. `output.txt` contiene las rutas y el horario.
+  estaciones y túneles. `escenarios/output.txt` contiene las rutas y el horario.
 
 ## Archivos y funciones
 
