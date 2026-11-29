@@ -785,6 +785,37 @@ def planificar_sincronizacion(
                 ):
                     continue
 
+                pierre_llega_a_estacion = (
+                    estado_pierre.modo == "tunel"
+                    and siguiente_pierre.modo == "estacion"
+                )
+                amelie_llega_a_estacion = (
+                    estado_amelie.modo == "tunel"
+                    and siguiente_amelie.modo == "estacion"
+                )
+                pierre_sale_de_estacion = (
+                    estado_pierre.modo != "tunel"
+                    and siguiente_pierre.modo == "tunel"
+                    and tunel_pierre is not None
+                )
+                amelie_sale_de_estacion = (
+                    estado_amelie.modo != "tunel"
+                    and siguiente_amelie.modo == "tunel"
+                    and tunel_amelie is not None
+                )
+                if (
+                    pierre_llega_a_estacion
+                    and amelie_sale_de_estacion
+                    and tunel_amelie is not None
+                    and tunel_amelie.origen == siguiente_pierre.estacion
+                ) or (
+                    amelie_llega_a_estacion
+                    and pierre_sale_de_estacion
+                    and tunel_pierre is not None
+                    and tunel_pierre.origen == siguiente_amelie.estacion
+                ):
+                    continue
+
                 nuevo_minuto = minuto + 1
                 nueva_clave: _ClaveEstado = (
                     nuevo_minuto,

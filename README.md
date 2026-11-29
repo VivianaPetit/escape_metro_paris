@@ -87,7 +87,8 @@ el intervalo inclusivo indicado. Ver
 
 - Dijkstra calcula rutas individuales considerando estación y línea.
 - A* coordina a ambos fugitivos minuto a minuto, minimizando su llegada común
-  y evitando compartir estaciones o túneles.
+  y evitando compartir estaciones o túneles, incluso si una persona llega a una
+  estación justo cuando la otra sale de ella.
 - El informe compara las duraciones individuales para mostrar el desfase
   teórico de salida y también las salidas usadas por el plan sin colisiones.
 - Cada minuto de espera en una estación suma un punto de riesgo; los

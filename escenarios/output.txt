@@ -7,18 +7,18 @@ Tiempo de llegada simultánea: 20 minutos.
 [PROGRAMACIÓN DE SALIDAS Y RIESGO]
   Duración individual mínima sin coordinar: Pierre 15 min; Amélie 19 min.
   Desfase teórico sin conflictos: Pierre inicia en el minuto 4; Amélie inicia en el minuto 0.
-  Primera salida en túnel del plan conjunto: Pierre, minuto 2; Amélie, minuto 0. Este horario puede ajustarse para evitar colisiones.
+  Primera salida en túnel del plan conjunto: Pierre, minuto 3; Amélie, minuto 0. Este horario puede ajustarse para evitar colisiones.
   Riesgo (1 punto por minuto de espera en estación): Pierre 5; Amélie 1; total 6 puntos.
 
 [RUTA DE PIERRE]
   Origen: estación 1, minuto 0.
   Minuto 1: espera en la estación 1.
   Minuto 2: espera en la estación 1.
-  Minuto 2: sale de 1 por L1; llega a 2 en el minuto 6.
-  Minuto 6: sale de 2 por L1; llega a 3 en el minuto 9.
-  Minuto 9: transbordo de 1 min en la estación 3.
-  Minuto 10: sale de 3 por L4; llega a 6 en el minuto 14.
-  Minuto 15: espera en la estación 6.
+  Minuto 3: espera en la estación 1.
+  Minuto 3: sale de 1 por L1; llega a 2 en el minuto 7.
+  Minuto 7: sale de 2 por L1; llega a 3 en el minuto 10.
+  Minuto 10: transbordo de 1 min en la estación 3.
+  Minuto 11: sale de 3 por L4; llega a 6 en el minuto 15.
   Minuto 16: espera en la estación 6.
   Minuto 17: espera en la estación 6.
   Minuto 17: sale de 6 por L4.

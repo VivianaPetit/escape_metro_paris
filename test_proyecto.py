@@ -7,6 +7,7 @@ from pathlib import Path
 
 from buscador_rutas import (
     NodoRuta,
+    PlanSincronizado,
     RastroEspacioTemporal,
     minutos_espera,
     minuto_primera_salida,
@@ -183,6 +184,61 @@ class PruebasPosicionesYPlanificacion(unittest.TestCase):
         assert plan is not None
         self.assertEqual(plan.ruta_pierre[-1].minuto, plan.tiempo_total)
         self.assertEqual(plan.ruta_amelie[-1].minuto, plan.tiempo_total)
+        self.assert_rutas_sin_colision(plan)
+
+    def assert_rutas_sin_colision(self, plan: PlanSincronizado) -> None:
+        """Comprueba ocupación común de estaciones, túneles y límites de salida."""
+        ruta_pierre = plan.ruta_pierre
+        ruta_amelie = plan.ruta_amelie
+        rastro_pierre = RastroEspacioTemporal()
+        rastro_pierre.registrar_ruta(
+            ruta_pierre, hasta_minuto=plan.tiempo_total
+        )
+        rastro_amelie = RastroEspacioTemporal()
+        rastro_amelie.registrar_ruta(
+            ruta_amelie, hasta_minuto=plan.tiempo_total
+        )
+
+        minutos_compartidos = set(rastro_pierre.estaciones_ocupadas) & set(
+            rastro_amelie.estaciones_ocupadas
+        )
+        self.assertFalse(
+            any(
+                rastro_pierre.estaciones_ocupadas[minuto]
+                & rastro_amelie.estaciones_ocupadas[minuto]
+                for minuto in minutos_compartidos
+            )
+        )
+        self.assertFalse(
+            any(
+                rastro_pierre.colisiona_tunel(inicio, fin, origen, destino)
+                for inicio, fin, origen, destino
+                in rastro_amelie.tuneles_ocupados
+            )
+        )
+
+        llegadas_pierre = {
+            (paso.minuto, paso.estacion)
+            for paso in ruta_pierre
+            if paso.arista is not None
+        }
+        llegadas_amelie = {
+            (paso.minuto, paso.estacion)
+            for paso in ruta_amelie
+            if paso.arista is not None
+        }
+        salidas_pierre = {
+            (paso.minuto_salida, paso.arista.origen)
+            for paso in ruta_pierre
+            if paso.arista is not None
+        }
+        salidas_amelie = {
+            (paso.minuto_salida, paso.arista.origen)
+            for paso in ruta_amelie
+            if paso.arista is not None
+        }
+        self.assertFalse(llegadas_pierre & salidas_amelie)
+        self.assertFalse(llegadas_amelie & salidas_pierre)
 
     def test_todos_los_escenarios_tienen_un_plan_sincronizado(self) -> None:
         """Los tres TXT de ejemplo se pueden cargar y planificar."""
@@ -205,6 +261,8 @@ class PruebasPosicionesYPlanificacion(unittest.TestCase):
                     mision.puerta_amelie,
                 )
                 self.assertIsNotNone(plan)
+                assert plan is not None
+                self.assert_rutas_sin_colision(plan)
 
     def test_input_abreviado_del_enunciado_explica_las_filas_omitidas(self) -> None:
         """Los puntos suspensivos se reportan como datos faltantes."""
@@ -213,31 +271,32 @@ class PruebasPosicionesYPlanificacion(unittest.TestCase):
         with self.assertRaisesRegex(ErrorEntrada, "representa filas omitidas"):
             leer_entrada(str(entrada))
 
-        rastro_pierre = RastroEspacioTemporal()
-        rastro_pierre.registrar_ruta(
-            plan.ruta_pierre, hasta_minuto=plan.tiempo_total
+    def test_llegada_y_salida_simultaneas_en_estacion_se_evitan(self) -> None:
+        """No permite que uno llegue cuando el otro sale de esa estación."""
+        grafo = GrafoMetro()
+        grafo.agregar_estacion(1, 0)
+        grafo.agregar_estacion(2, 2)
+        grafo.agregar_estacion(3, 0)
+        grafo.agregar_estacion(4, 0)
+        grafo.agregar_estacion(5, 0)
+        grafo.agregar_tunel(1, 2, 3, "L1")
+        grafo.agregar_tunel(2, 4, 1, "L1")
+        grafo.agregar_tunel(3, 2, 1, "L1")
+        grafo.agregar_tunel(2, 5, 1, "L2")
+
+        plan = planificar_sincronizacion(
+            grafo,
+            Restricciones(),
+            origen_pierre=1,
+            origen_amelie=3,
+            puerta_pierre=4,
+            puerta_amelie=5,
         )
-        rastro_amelie = RastroEspacioTemporal()
-        rastro_amelie.registrar_ruta(
-            plan.ruta_amelie, hasta_minuto=plan.tiempo_total
-        )
-        minutos_compartidos = set(rastro_pierre.estaciones_ocupadas) & set(
-            rastro_amelie.estaciones_ocupadas
-        )
-        self.assertFalse(
-            any(
-                rastro_pierre.estaciones_ocupadas[minuto]
-                & rastro_amelie.estaciones_ocupadas[minuto]
-                for minuto in minutos_compartidos
-            )
-        )
-        self.assertFalse(
-            any(
-                rastro_pierre.colisiona_tunel(inicio, fin, origen, destino)
-                for inicio, fin, origen, destino
-                in rastro_amelie.tuneles_ocupados
-            )
-        )
+
+        self.assertIsNotNone(plan)
+        assert plan is not None
+        self.assertGreater(plan.tiempo_total, 4)
+        self.assert_rutas_sin_colision(plan)
 
     def test_minimiza_llegada_comun_en_rutas_independientes(self) -> None:
         """La llegada simultánea es la más temprana si no hay conflictos."""
