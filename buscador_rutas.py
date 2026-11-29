@@ -469,7 +469,7 @@ def _avanzar_estado(
                 0,
                 estado.minuto_salida,
             ),
-            None,
+            estado.arista,
         )
 
     if estado.modo == "tunel":
@@ -525,7 +525,7 @@ def _avanzar_estado(
                 0,
                 accion.minuto_salida,
             ),
-            None,
+            arista,
         )
     if accion.tiempo_viaje == 1:
         return (
